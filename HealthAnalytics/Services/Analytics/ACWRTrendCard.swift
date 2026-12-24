@@ -15,19 +15,23 @@ struct ACWRDataPoint: Identifiable {
     let value: Double
 }
 
+extension Array where Element == ACWRDataPoint {
+    static var steadyCaption: String { "Very steady: your load ratio has barely moved this past week." }
+
+    /// The ratio moved by 0.05 or less across the series. Adds a caption; never hides the chart.
+    var isSteady: Bool {
+        let values = map(\.value)
+        guard let min = values.min(), let max = values.max() else { return false }
+        return (max - min) <= 0.05
+    }
+}
+
 struct ACWRTrendCard: View {
     let trend: [ACWRDataPoint]
     let currentAssessment: PredictiveReadinessService.ReadinessAssessment
     let primaryActivity: String
     
     @State private var showInfoSheet = false
-    
-    private var hasValidTrend: Bool {
-        // Only show if there's meaningful variation (not flat line)
-        let values = trend.map { $0.value }
-        guard let min = values.min(), let max = values.max() else { return false }
-        return (max - min) > 0.05 // At least 5% variation
-    }
     
     private var interpretation: String {
         // Phase 2.4 voice rule: Load is a descriptive dashboard. These captions
@@ -107,8 +111,8 @@ struct ACWRTrendCard: View {
                 .foregroundStyle(.primary)
                 .padding(.vertical, .spacingSm)
             
-            // Chart - only show if there's actual variation
-            if hasValidTrend {
+            // With no load in 28 days the ratio defaults to 1.0, so there is no trend to draw.
+            if !trend.isEmpty && currentAssessment.chronicLoad > 0 {
                 // The LineMark/PointMark use unit: .day, which plots each data
                 // point at the centre of its day-bucket. The rectangle's xStart /
                 // xEnd are raw timestamps. trend.last.date is startOfDay(today),
@@ -182,24 +186,12 @@ struct ACWRTrendCard: View {
                         AxisGridLine()
                     }
                 }
-            } else {
-                // Flat line explanation
-                VStack(spacing: .spacingSm) {
-                    Image(systemName: "chart.line.flattrend.xyaxis")
-                        .font(.title)
-                        .foregroundStyle(.secondary)
-                    
-                    Text("Consistent Training Load")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                    
-                    Text("Your training load has been very consistent over the past week. This is good - it means you're training predictably!")
+
+                if trend.isSteady {
+                    Text([ACWRDataPoint].steadyCaption)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 20)
             }
             
             // What this means section
@@ -424,6 +416,18 @@ struct ACWRExplainerSheet: View {
             acuteLoad: 95,
             trend: .optimal
         ),
+        primaryActivity: "Ride"
+    )
+    .cardStyle(for: .recovery)
+    .padding()
+}
+
+#Preview("Steady week") {
+    ACWRTrendCard(
+        trend: [1.005, 1.014, 1.013, 1.018, 1.017, 1.021, 1.017].enumerated().map { index, value in
+            ACWRDataPoint(date: Date().addingTimeInterval(Double(index - 6) * 86400), value: value)
+        },
+        currentAssessment: .init(acwr: 1.017, chronicLoad: 38.8, acuteLoad: 39.5, trend: .optimal),
         primaryActivity: "Ride"
     )
     .cardStyle(for: .recovery)
