@@ -3,6 +3,12 @@
 All notable changes to HealthAnalytics are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- **The load graph no longer disappears when your training is steady.** When your load ratio moved by 0.05 or less over the week, the Load tab replaced the graph with a "Consistent Training Load" message. The graph now stays, with a short caption below it for a steady week. The load card on the Patterns tab follows the same rule. With no training in 28 days there is no ratio to plot, so no graph is drawn.
+
 ## [0.2.2.2] - 2026-11-23
 
 ### Removed
