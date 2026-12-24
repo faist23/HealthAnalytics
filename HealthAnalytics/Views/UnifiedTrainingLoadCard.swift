@@ -19,12 +19,6 @@ struct UnifiedTrainingLoadCard: View {
     @State private var showExtendedView = false
     @State private var selectedDate: Date?
     
-    private var hasValidTrend: Bool {
-        let values = trend.map { $0.value }
-        guard let min = values.min(), let max = values.max() else { return false }
-        return (max - min) > 0.05
-    }
-    
     private var statusColor: Color {
         switch assessment.trend {
         case .overreaching: return .red
@@ -192,7 +186,7 @@ struct UnifiedTrainingLoadCard: View {
             }
             
             // Compact 7-Day Trend Chart
-            if hasValidTrend {
+            if !trend.isEmpty && assessment.chronicLoad > 0 {
                 // Selected value display (always shown with fixed height to prevent bouncing)
                 Group {
                     if let date = selectedDate,
@@ -281,6 +275,12 @@ struct UnifiedTrainingLoadCard: View {
                         }
                         AxisGridLine()
                     }
+                }
+                
+                if trend.isSteady {
+                    Text([ACWRDataPoint].steadyCaption)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
             

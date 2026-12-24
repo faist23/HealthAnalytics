@@ -358,4 +358,15 @@ final class TrainingLoadACWRConsistencyTests: XCTestCase {
                 "Load tab trend and Extended Analysis disagree on \(point.date)")
         }
     }
+
+    // MARK: - Steady caption
+
+    func testSteadyTrendIsCaptionedOnlyWhenTheRatioBarelyMoves() {
+        func trend(_ values: [Double]) -> [ACWRDataPoint] {
+            values.map { ACWRDataPoint(date: Date(), value: $0) }
+        }
+        XCTAssertTrue(trend([1.005, 1.014, 1.013, 1.018, 1.017, 1.021, 1.017]).isSteady)
+        XCTAssertFalse(trend([1.0, 1.02, 1.09]).isSteady)
+        XCTAssertFalse(trend([]).isSteady, "No data is not a steady week")
+    }
 }
